@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff médical – Fédération Tunisienne de Football</title>
+<meta name="description" content="Annuaire du staff médical des équipes nationales tunisiennes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --ink:#12202b; --muted:#5b6b78; --line:#dbe2e7;
+  --red:#d4001a; --teal:#0b7a75; --chip:#e8eef1;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e161c; --surface:#16222b; --ink:#eaf0f3; --muted:#9bacb8; --line:#25353f; --chip:#1f2f39; --red:#ff4d5e; --teal:#38c2bb; color-scheme:dark}
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1.25rem}
+header{background:var(--ink);color:var(--bg);padding:2.5rem 0 2rem;border-bottom:6px solid var(--red)}
+@media (prefers-color-scheme:dark){header{background:#0a1015;color:#eaf0f3}}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.9rem;opacity:.85}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;font-weight:800;margin:1.2rem 0 .6rem;letter-spacing:-.02em;max-width:16ch}
+header p{margin:0;max-width:52ch;opacity:.85}
+.lang button{background:none;border:1px solid currentColor;color:inherit;border-radius:99px;padding:.25rem .8rem;font:inherit;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
+.tools{padding:1.5rem 0 .5rem;display:grid;gap:.9rem}
+input[type=search]{width:100%;padding:.8rem 1rem;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+input[type=search]:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
+.chips b{font-weight:600;color:var(--muted);margin-right:.3rem;font-size:.9rem}
+.chip{border:0;background:var(--chip);color:var(--ink);padding:.4rem .85rem;border-radius:99px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--teal);color:#fff}
+.count{color:var(--muted);font-size:.95rem;margin:.5rem 0 1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:1rem;padding-bottom:3rem}
+.card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--teal);border-radius:6px;padding:1.1rem 1.2rem}
+.card.doctor{border-left-color:var(--red)}
+.card h2{margin:0 0 .15rem;font-size:1.2rem;font-weight:600}
+.role{color:var(--teal);font-weight:600;font-size:.95rem;margin:0}
+.card.doctor .role{color:var(--red)}
+.meta{margin:.6rem 0 0;color:var(--muted);font-size:.92rem}
+.meta a{color:inherit}
+.tag{display:inline-block;margin-top:.7rem;background:var(--chip);border-radius:4px;padding:.1rem .5rem;font-size:.8rem;color:var(--muted)}
+.empty{grid-column:1/-1;background:var(--surface);border:1px dashed var(--line);border-radius:6px;padding:1.5rem}
+footer{border-top:1px solid var(--line);padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){.chip{transition:background .15s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <span id="org"></span>
+      <span class="lang" role="group" aria-label="Langue / Language">
+        <button data-l="fr" aria-pressed="true">FR</button>
+        <button data-l="en" aria-pressed="false">EN</button>
+      </span>
+    </div>
+    <h1 id="title"></h1>
+    <p id="lead"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tools">
+    <input type="search" id="q" autocomplete="off">
+    <div class="chips" id="roles"></div>
+    <div class="chips" id="teams"></div>
+  </div>
+  <p class="count" id="count" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  <div class="wrap" id="foot"></div>
+</footer>
+
+<script>
+/* =====================================================================
+   DONNÉES / DATA — modifiez uniquement cette liste pour ajouter du staff.
+   role : doctor | physio | nutritionist | psychologist | masseur | other
+   team : texte libre (ex. "Équipe A", "Féminine A", "U23")
+   Supprimez l'entrée d'exemple (sample:true) avant publication.
+   ===================================================================== */
+const STAFF = [
+  { name:"Prénom Nom", role:"doctor", team:"Équipe A", since:"", email:"", phone:"", bio:"Entrée d’exemple : remplacez-la par les vraies informations.", sample:true }
+];
+
+const L = {
+  fr:{org:"Fédération Tunisienne de Football", title:"Staff médical des équipes nationales",
+      lead:"Qui soigne, accompagne et suit les joueurs et joueuses : médecins, kinésithérapeutes, nutritionnistes et autres.",
+      search:"Rechercher un nom, un rôle ou une équipe", role:"Rôle", team:"Équipe", all:"Tous",
+      n:(k)=>k+(k>1?" membres":" membre"), since:"Depuis", sample:"Exemple",
+      empty:"Aucun résultat. Essayez un autre mot ou retirez un filtre.",
+      foot:"Annuaire interne. Les informations sont à vérifier auprès du service médical de la FTF.",
+      roles:{doctor:"Médecin",physio:"Kinésithérapeute",nutritionist:"Nutritionniste",psychologist:"Psychologue",masseur:"Masseur",other:"Autre"}},
+  en:{org:"Tunisian Football Federation", title:"Medical staff of the national teams",
+      lead:"The people who treat, support and monitor the players: doctors, physiotherapists, nutritionists and more.",
+      search:"Search a name, role or team", role:"Role", team:"Team", all:"All",
+      n:(k)=>k+(k>1?" members":" member"), since:"Since", sample:"Sample",
+      empty:"No results. Try another word or remove a filter.",
+      foot:"Internal directory. Please verify details with the FTF medical department.",
+      roles:{doctor:"Doctor",physio:"Physiotherapist",nutritionist:"Nutritionist",psychologist:"Psychologist",masseur:"Masseur",other:"Other"}}
+};
+
+let lang="fr", fRole="", fTeam="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function chips(el,label,items,cur,set,labeler){
+  el.innerHTML="<b>"+esc(label)+"</b>";
+  [["",L[lang].all],...items.map(i=>[i,labeler(i)])].forEach(([v,t])=>{
+    const b=document.createElement("button");
+    b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",String(cur===v));
+    b.onclick=()=>{set(v);render()};
+    el.appendChild(b);
+  });
+}
+
+function render(){
+  const t=L[lang];
+  document.documentElement.lang=lang;
+  $("org").textContent=t.org; $("title").textContent=t.title; $("lead").textContent=t.lead;
+  $("q").placeholder=t.search; $("q").setAttribute("aria-label",t.search); $("foot").textContent=t.foot;
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===lang)));
+
+  const roles=[...new Set(STAFF.map(s=>s.role))], teams=[...new Set(STAFF.map(s=>s.team).filter(Boolean))];
+  chips($("roles"),t.role,roles,fRole,v=>fRole=v,r=>t.roles[r]||r);
+  chips($("teams"),t.team,teams,fTeam,v=>fTeam=v,x=>x);
+
+  const q=$("q").value.trim().toLowerCase();
+  const list=STAFF.filter(s=>(!fRole||s.role===fRole)&&(!fTeam||s.team===fTeam)&&
+    (!q||[s.name,t.roles[s.role],s.team,s.bio].join(" ").toLowerCase().includes(q)));
+  $("count").textContent=t.n(list.length);
+  $("grid").innerHTML=list.length?list.map(s=>`
+    <article class="card ${esc(s.role)}">
+      <h2>${esc(s.name)}</h2>
+      <p class="role">${esc(t.roles[s.role]||s.role)}${s.team?" – "+esc(s.team):""}</p>
+      ${s.bio?`<p class="meta">${esc(s.bio)}</p>`:""}
+      ${s.since?`<p class="meta">${t.since} ${esc(s.since)}</p>`:""}
+      ${s.email?`<p class="meta"><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p>`:""}
+      ${s.phone?`<p class="meta"><a href="tel:${esc(s.phone)}">${esc(s.phone)}</a></p>`:""}
+      ${s.sample?`<span class="tag">${t.sample}</span>`:""}
+    </article>`).join(""):`<div class="empty">${t.empty}</div>`;
+}
+
+$("q").addEventListener("input",render);
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;render()});
+render();
+</script>
+</body>
+</html>
